@@ -4,8 +4,8 @@ A Windows 10/11 source preview with three tabs. Run as a standard user. No insta
 
 ## Try it
 
-1. Download or clone this repository and open Windows PowerShell in the extracted folder.
-2. Run:
+1. Download or clone this repository and extract it if needed.
+2. Double-click `Start PC Care.cmd`, or open Windows PowerShell in the extracted folder and run:
 
 ```powershell
 powershell.exe -NoProfile -STA -File .\src\Start-PC-Care.ps1
