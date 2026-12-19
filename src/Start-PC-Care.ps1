@@ -16,44 +16,104 @@ if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
 [Windows.Forms.Application]::EnableVisualStyles()
 $form = New-Object Windows.Forms.Form
 $form.Text = 'PC Care'
-$form.ClientSize = [Drawing.Size]::new(730,420)
-$form.MinimumSize = [Drawing.Size]::new(746,459)
+$form.ClientSize = [Drawing.Size]::new(950,550)
+$form.MinimumSize = [Drawing.Size]::new(730,480)
 $form.StartPosition = 'CenterScreen'
 $form.Font = [Drawing.Font]::new('Segoe UI',10)
+$navy = [Drawing.Color]::FromArgb(17,25,39)
+$panelColor = [Drawing.Color]::FromArgb(27,39,57)
+$blue = [Drawing.Color]::FromArgb(37,99,235)
+$info = [Drawing.Color]::FromArgb(29,53,94)
+$foreground = [Drawing.Color]::FromArgb(242,247,255)
+$muted = [Drawing.Color]::FromArgb(182,199,220)
+$green = [Drawing.Color]::FromArgb(110,227,150)
+$amber = [Drawing.Color]::FromArgb(255,201,98)
+$form.BackColor = $navy
+$form.ForeColor = $foreground
 $tabs = New-Object Windows.Forms.TabControl
 $tabs.Dock = 'Fill'
-$form.Controls.Add($tabs)
+$tabs.DrawMode = 'OwnerDrawFixed'
+$tabs.SizeMode = 'Fixed'
+$tabs.ItemSize = [Drawing.Size]::new(150,36)
+$tabs.Padding = [Drawing.Point]::new(12,4)
+$tabs.Add_DrawItem({
+    param($sender,$draw)
+    $active = $draw.Index -eq $sender.SelectedIndex
+    $color = if ($active) { $blue } else { $panelColor }
+    $ink = if ($active) { [Drawing.Color]::White } else { $muted }
+    $brush = [Drawing.SolidBrush]::new($color)
+    try { $draw.Graphics.FillRectangle($brush,$draw.Bounds) } finally { $brush.Dispose() }
+    $style = [Windows.Forms.TextFormatFlags]'HorizontalCenter,VerticalCenter,EndEllipsis'
+    [Windows.Forms.TextRenderer]::DrawText($draw.Graphics,$sender.TabPages[$draw.Index].Text,$sender.Font,$draw.Bounds,$ink,$style)
+    if ($active -and $sender.Focused) { $draw.DrawFocusRectangle() }
+})
+$chrome = New-Object Windows.Forms.TableLayoutPanel
+$chrome.Dock = 'Fill'
+$chrome.ColumnCount = 1
+$chrome.RowCount = 2
+[void]$chrome.RowStyles.Add([Windows.Forms.RowStyle]::new('Absolute',48))
+[void]$chrome.RowStyles.Add([Windows.Forms.RowStyle]::new('Percent',100))
+$form.Controls.Add($chrome)
+$brand = New-Object Windows.Forms.Label
+$brand.Text = 'PC Care  |  Windows preview'
+$brand.Font = [Drawing.Font]::new('Segoe UI',16,[Drawing.FontStyle]::Bold)
+$brand.Dock = 'Fill'
+$brand.TextAlign = 'MiddleLeft'
+$brand.Padding = [Windows.Forms.Padding]::new(14,0,0,0)
+$chrome.Controls.Add($brand,0,0)
+$chrome.Controls.Add($tabs,0,1)
+
 
 function New-Page([string]$Title,[string]$Intro) {
     $page = New-Object Windows.Forms.TabPage
     $page.Text = $Title
-    $page.Padding = [Windows.Forms.Padding]::new(12)
+    $page.Padding = [Windows.Forms.Padding]::new(14)
+    $page.BackColor = $navy
+    $page.ForeColor = $foreground
+    $page.UseVisualStyleBackColor = $false
     $tabs.TabPages.Add($page)
     $body = New-Object Windows.Forms.TableLayoutPanel
     $body.Dock = 'Fill'
     $body.ColumnCount = 1
-    $body.RowCount = 4
-    [void]$body.RowStyles.Add([Windows.Forms.RowStyle]::new('Absolute',50))
+    $body.RowCount = 5
+    [void]$body.RowStyles.Add([Windows.Forms.RowStyle]::new('Absolute',48))
+    [void]$body.RowStyles.Add([Windows.Forms.RowStyle]::new('Absolute',52))
     [void]$body.RowStyles.Add([Windows.Forms.RowStyle]::new('Percent',100))
-    [void]$body.RowStyles.Add([Windows.Forms.RowStyle]::new('Absolute',42))
+    [void]$body.RowStyles.Add([Windows.Forms.RowStyle]::new('Absolute',44))
     [void]$body.RowStyles.Add([Windows.Forms.RowStyle]::new('Absolute',34))
     $page.Controls.Add($body)
+    $heading = New-Object Windows.Forms.Label
+    $heading.Text = $Title
+    $heading.Font = [Drawing.Font]::new('Segoe UI',21,[Drawing.FontStyle]::Bold)
+    $heading.Dock = 'Fill'
+    $body.Controls.Add($heading,0,0)
     $label = New-Object Windows.Forms.Label
     $label.Text = $Intro
     $label.Dock = 'Fill'
-    $body.Controls.Add($label,0,0)
-    $list = New-Object Windows.Forms.ListBox
+    $label.TextAlign = 'MiddleLeft'
+    $label.Padding = [Windows.Forms.Padding]::new(12,0,12,0)
+    $label.BackColor = $info
+    $body.Controls.Add($label,0,1)
+    $list = New-Object Windows.Forms.ListView
     $list.Dock = 'Fill'
-    $list.IntegralHeight = $false
-    $list.HorizontalScrollbar = $true
-    $body.Controls.Add($list,0,1)
+    $list.View = 'Details'
+    $list.FullRowSelect = $true
+    $list.HideSelection = $false
+    $list.MultiSelect = $false
+    $list.HeaderStyle = 'Nonclickable'
+    $list.BackColor = $panelColor
+    $list.ForeColor = $foreground
+    $list.AccessibleName = "$Title list"
+    $body.Controls.Add($list,0,2)
     $buttons = New-Object Windows.Forms.FlowLayoutPanel
     $buttons.Dock = 'Fill'
-    $body.Controls.Add($buttons,0,2)
+    $body.Controls.Add($buttons,0,3)
     $status = New-Object Windows.Forms.Label
     $status.Dock = 'Fill'
     $status.AccessibleName = "$Title status"
-    $body.Controls.Add($status,0,3)
+    $status.ForeColor = $muted
+    $status.TextAlign = 'MiddleLeft'
+    $body.Controls.Add($status,0,4)
     return @{ List=$list; Buttons=$buttons; Status=$status }
 }
 function Add-Button($Page,[string]$Text,[scriptblock]$Click) {
@@ -61,9 +121,37 @@ function Add-Button($Page,[string]$Text,[scriptblock]$Click) {
     $b.Text = $Text
     $b.AutoSize = $true
     $b.MinimumSize = [Drawing.Size]::new(95,30)
+    $b.FlatStyle = 'Flat'
+    $b.FlatAppearance.BorderColor = $info
+    $b.BackColor = $blue
+    $b.ForeColor = [Drawing.Color]::White
     $b.Add_Click($Click)
     $Page.Buttons.Controls.Add($b)
     return $b
+}
+function Set-Columns($List,[string[]]$Titles) {
+    foreach ($title in $Titles) { [void]$List.Columns.Add($title) }
+    $List.Add_SizeChanged({
+        param($sender,$eventArgs)
+        if ($sender.Columns.Count -ne 3) { return }
+        $w = [Math]::Max(300,$sender.ClientSize.Width - 24)
+        $sender.Columns[0].Width = [int]($w * 0.34)
+        $sender.Columns[1].Width = [int]($w * 0.43)
+        $sender.Columns[2].Width = [int]($w * 0.23)
+    })
+    $List.Columns[0].Width = 240
+    $List.Columns[1].Width = 290
+    $List.Columns[2].Width = 150
+}
+function Add-PcRow($Page,[string]$Title,[string]$Detail,[string]$State,[Drawing.Color]$StateColor) {
+    $item = [Windows.Forms.ListViewItem]::new($Title)
+    $item.UseItemStyleForSubItems = $false
+    $item.ForeColor = $foreground
+    $sub = $item.SubItems.Add($Detail)
+    $sub.ForeColor = $muted
+    $sub = $item.SubItems.Add($State)
+    $sub.ForeColor = $StateColor
+    [void]$Page.List.Items.Add($item)
 }
 function Confirm-Pc([string]$Message) {
     return [Windows.Forms.MessageBox]::Show($form,$Message,'PC Care',
@@ -73,6 +161,7 @@ function Confirm-Pc([string]$Message) {
 function Show-Problem($Page,$Failure) { $Page.Status.Text = 'No change: ' + $Failure.Exception.Message }
 
 $watch = New-Page 'Background apps' 'Watch one app. PC Care ignores minimized or hidden windows and never ends an app automatically in this preview.'
+Set-Columns $watch.List @('App','Executable','Status')
 $script:running = @()
 $script:target = $null
 $script:ownSession = [Diagnostics.Process]::GetCurrentProcess().SessionId
@@ -94,7 +183,7 @@ function Refresh-Apps {
         } | Sort-Object Path,Id
     )
     foreach ($p in $script:running) {
-        [void]$watch.List.Items.Add(('{0}  [PID {1}]' -f $p.Path,$p.Id))
+        Add-PcRow $watch ([IO.Path]::GetFileNameWithoutExtension($p.Path)) $p.Path ('Open | PID ' + $p.Id) $green
     }
 }
 [void](Add-Button $watch 'Refresh list' {
@@ -102,8 +191,8 @@ function Refresh-Apps {
 })
 [void](Add-Button $watch 'Watch selected' {
     try {
-        $i = $watch.List.SelectedIndex
-        if ($i -lt 0) { return }
+        if ($watch.List.SelectedIndices.Count -ne 1) { return }
+        $i = $watch.List.SelectedIndices[0]
         $chosen = $script:running[$i]
         $now = Get-EligibleProcess $chosen.Id
         if ($null -eq $now -or $now.Started -ne $chosen.Started -or $now.Path -ine $chosen.Path) {
@@ -195,7 +284,7 @@ $timer.Add_Tick({
             'Watching' { 'Watching ' + [IO.Path]::GetFileName($t.Path) }
             'Ignored' { 'No eligible close observed. No action taken.' }
             'Review' { 'Window gone; process still running. You can review and end it.' }
-            default { 'Possible close. Waiting up to 15 seconds for a normal exit or reopen.' }
+            default { 'Possible close | {0}s remaining for normal exit or reopen' -f [Math]::Max(0,[Math]::Ceiling((15000 - ($nowMs - $t.Since)) / 1000)) }
         }
     } catch {
         $script:target = $null
@@ -206,6 +295,7 @@ $timer.Add_Tick({
 $form.Add_FormClosed({ $timer.Stop(); $timer.Dispose() })
 
 $startup = New-Page 'Startup' 'Disable or restore shortcuts in your personal Startup folder. Registry entries, services and shared shortcuts are unchanged.'
+Set-Columns $startup.List @('App','Shortcut','Status')
 $startupRoot = [Environment]::GetFolderPath([Environment+SpecialFolder]::Startup)
 $local = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
 $disabledRoot = Join-Path $local 'PC-Care-Disabled-Startup'
@@ -232,7 +322,8 @@ function Refresh-Startup {
     )
     foreach ($entry in $script:shortcuts) {
         $label = if ($entry.Disabled) { 'Disabled' } else { 'Enabled' }
-        [void]$startup.List.Items.Add(('{0}  |  {1}' -f $label,$entry.File.Name))
+        $color = if ($entry.Disabled) { $amber } else { $green }
+        Add-PcRow $startup $entry.File.BaseName $entry.File.Name $label $color
     }
     $startup.Status.Text = "$($script:shortcuts.Count) shortcuts."
 }
@@ -241,8 +332,8 @@ function Refresh-Startup {
 })
 [void](Add-Button $startup 'Disable / restore...' {
     try {
-        $i = $startup.List.SelectedIndex
-        if ($i -lt 0) { return }
+        if ($startup.List.SelectedIndices.Count -ne 1) { return }
+        $i = $startup.List.SelectedIndices[0]
         $entry = $script:shortcuts[$i]
         $source = $entry.File.FullName
         $dest = if ($entry.Disabled) { $startupRoot } else { $disabledRoot }
@@ -264,7 +355,8 @@ function Refresh-Startup {
 })
 
 $clean = New-Page 'Cleaner' 'Preview old .tmp files, then select which ones to recycle. Cancel if Windows offers permanent deletion instead.'
-$clean.List.SelectionMode = 'MultiExtended'
+Set-Columns $clean.List @('Item','Last modified','Size')
+$clean.List.MultiSelect = $true
 $tempRoot = Join-Path $local 'Temp'
 $script:tempItems = @()
 function Scan-Temp {
@@ -275,9 +367,11 @@ function Scan-Temp {
         Where-Object { Test-PcTempItem $_ $tempRoot $cutoff } |
         Sort-Object LastWriteTimeUtc | Select-Object -First 200)
     foreach ($f in $script:tempItems) {
-        [void]$clean.List.Items.Add(('{0}  |  {1:N0} KB' -f $f.Name,($f.Length / 1KB)))
+        Add-PcRow $clean $f.Name $f.LastWriteTime.ToString('yyyy-MM-dd HH:mm') ('{0:N1} KB' -f ($f.Length / 1KB)) $foreground
     }
-    $clean.Status.Text = "$($script:tempItems.Count) files shown (up to 200 per scan)."
+    $sum = $script:tempItems | Measure-Object -Property Length -Sum
+    $bytes = if ($sum -and $sum.Count) { $sum.Sum } else { 0 }
+    $clean.Status.Text = '{0} files shown | {1:N1} KB total | select files to recycle' -f $script:tempItems.Count,($bytes / 1KB)
 }
 [void](Add-Button $clean 'Scan' {
     try { Scan-Temp } catch { Show-Problem $clean $_ }

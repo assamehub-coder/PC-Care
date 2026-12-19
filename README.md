@@ -1,8 +1,10 @@
 # PC Care
 
-A Windows 10/11 source preview with three tabs. Run as a standard user. No installer, background service, downloads or PowerShell modules are required.
+A Windows 10/11 source preview with three tabs. Run as a standard user. No installer, background service, downloads or PowerShell modules are required. The unsigned portable executable uses Windows PowerShell 5.1 already included in Windows 10/11.
 
 ## Try it
+
+Double-click the portable `PC-Care.exe` if you have it. To run from source:
 
 1. Download or clone this repository and extract it if needed.
 2. Double-click `Start PC Care.cmd`, or open Windows PowerShell in the extracted folder and run:
@@ -24,3 +26,13 @@ Run the policy and syntax checks with `powershell.exe -NoProfile -File .\tests\T
 For a manual test, use a disposable desktop app: minimize it, restore it, close one of two windows, then close the last one. Verify that closing normally never offers force-end and reopening clears a candidate. Use a disposable shortcut and .tmp file to check disable/restore and recycling. Review the [design and full test checklist](DESIGN.md) before changing the process rules.
 
 This preview is source only. No personal data, credentials or private AEHub code are part of this project.
+
+## Build the portable executable
+
+The Windows x64 launcher uses only the Go standard library. From the repository root, on Windows with Go installed, run:
+
+```powershell
+go build -trimpath -ldflags '-s -w -H=windowsgui' -o PC-Care.exe launcher.go
+```
+
+The launcher embeds the three source files and does not override Windows execution policy. It does not require administrator rights. It is not a signed installer.
