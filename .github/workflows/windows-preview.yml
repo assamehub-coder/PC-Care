@@ -1,0 +1,19 @@
+name: Windows preview checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test policy and parse scripts
+        shell: powershell
+        run: .\tests\Test-PC-Care.ps1
+      - name: Compile native helpers and smoke-test entry point
+        shell: powershell
+        run: .\src\Start-PC-Care.ps1 -SmokeTest
