@@ -32,7 +32,8 @@ function Test-PcTarget {
     if (-not $Path -or $ProcessId -le 4 -or $ProcessId -eq $OwnProcessId -or
         $Session -le 0 -or $Session -ne $OwnSession) { return $false }
     if ($Path -notmatch '^[A-Za-z]:\\' -or [IO.Path]::GetExtension($Path) -ine '.exe') { return $false }
-    $name = [IO.Path]::GetFileNameWithoutExtension($Path)
+    $leaf = ($Path -split '\\')[-1]
+    $name = [IO.Path]::GetFileNameWithoutExtension($leaf)
     if ($name -match '^(explorer|applicationframehost|svchost|msedgewebview2|msedge|chrome|firefox|brave|opera|iexplore|winword|excel|powerpnt|outlook|onedrive|dropbox|teams|ms-teams|steam|discord|pwsh|powershell|cmd|windowsterminal|obs64|processhacker|systeminformer|procexp|procexp64|taskmgr)$') { return $false }
     $windowsPrefix = $WindowsRoot.TrimEnd('\') + '\'
     return -not $Path.StartsWith($windowsPrefix, [StringComparison]::OrdinalIgnoreCase)
